@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 Список чтения</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            max-width: 550px; 
+            margin: 40px auto; 
+            padding: 20px; 
+            background: #f4f6f9; 
+        }
+        h1 { 
+            text-align: center; 
+            color: #0984e3; 
+        }
+        .box { 
+            background: white; 
+            padding: 20px; 
+            border: 1px solid #e0e0e0; 
+            border-radius: 6px; 
+            margin-bottom: 25px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        }
+        input { 
+            width: 100%; 
+            padding: 10px; 
+            margin-bottom: 12px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            box-sizing: border-box; 
+            font-size: 14px;
+        }
+        button.add-btn { 
+            width: 100%; 
+            padding: 12px; 
+            background: #0984e3; 
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        button.add-btn:hover { 
+            background: #0770c2; 
+        }
+        .book-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: white; 
+            padding: 15px; 
+            margin-bottom: 10px; 
+            border-radius: 4px; 
+            border: 1px solid #eaeaea; 
+        }
+        .book-info { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 4px; 
+        }
+        .book-title { 
+            color: #2d3436; 
+            font-weight: 600; 
+            font-size: 16px; 
+        }
+        .book-author { 
+            color: #636e72; 
+            font-size: 13px; 
+        }
+        .remove-btn { 
+            color: #ff7675; 
+            background: none; 
+            border: none; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 14px;
+            padding: 5px 10px;
+        }
+        .remove-btn:hover { 
+            color: #d63031; 
+        }
+        .empty-msg {
+            text-align: center;
+            color: #b2bec3;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>📚 Что почитать</h1>
+    
+    <div class="box">
+        <input id="bookTitle" type="text" placeholder="Название книги (например: Дюна)">
+        <input id="bookAuthor" type="text" placeholder="Автор или жанр (например: Фрэнк Герберт, Фантастика)">
+        <button class="add-btn" onclick="addBook()">Добавить в список</button>
+    </div>
+
+    <div id="booksContainer"></div>
+
+    <script>
+        const API_URL = 'http://localhost:8001/tracker';
+
+
+        // 1. Загрузка списка книг (GET)
+        async function loadBooks() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Ошибка сети');
+                
+                const books = await response.json();
+                const container = document.getElementById('booksContainer');
+                container.innerHTML = '';
+
+                if (books.length === 0) {
+                    container.innerHTML = '<div class="empty-msg">Список пока пуст. Добавьте первую книгу!</div>';
+                    return;
+                }
+
+                books.forEach(book => {
+                    const item = document.createElement('div');
+                    item.className = 'book-item';
+                    item.innerHTML = `
+                        <div class="book-info">
+                            <span class="book-title">${escapeHtml(book.title)}</span>
+                            <span class="book-author">${escapeHtml(book.author)}</span>
+                        </div>
+                        <button class="remove-btn" onclick="deleteBook('${book.id}')">Удалить</button>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch (error) {
+                console.error('Ошибка при загрузке книг:', error);
+            }
+        }
+
+        // 2. Добавление новой книги (POST)
+        async function addBook() {
+            const titleInput = document.getElementById('bookTitle');
+            const authorInput = document.getElementById('bookAuthor');
+            
+            const title = titleInput.value.trim();
+            const author = authorInput.value.trim();
+
+            if (!title || !author) {
+                alert('Пожалуйста, заполните оба поля!');
+                return;
+            }
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title: title, author: author })
+                });
+
+                if (response.ok) {
+                    titleInput.value = '';
+                    authorInput.value = '';
+                    loadBooks(); // Обновляем список
+                } else {
+                    alert('Ошибка при сохранении книги на сервере');
+                }
+            } catch (error) {
+                console.error('Ошибка при отправке:', error);
+            }
+        }
+
+        // 3. Удаление книги (DELETE)
+        async function deleteBook(bookId) {
+            try {
+                const response = await fetch(`${API_URL}/${bookId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    loadBooks(); // Обновляем список
+                }
+            } catch (error) {
+                console.error('Ошибка при удалении:', error);
+            }
+        }
+
+        // Защита от XSS при выводе текста
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Загружаем список сразу при открытии страницы
+        document.addEventListener('DOMContentLoaded', loadBooks);
+    </script>
+</body>
+</html>

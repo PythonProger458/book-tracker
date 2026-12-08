@@ -1,0 +1,34 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "8001:8000" # <-- Поменяли левое число на 8001 (доступ в браузере: localhost:8001)
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  postgres:
+    image: postgres:18-alpine
+    ports:
+      - "15433:5432" # <-- Поменяли левое число на 15433
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine # <-- Исправили нижнее подчеркивание на дефис
+    ports:
+      - "6380:6379" # <-- Поменяли левое число на 6380 (внутренний порт Redis всегда 6379)
+
+volumes:
+  postgres_data:

@@ -1,0 +1,17 @@
+# Окружение и кэш Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+
+# Временные файлы и IDE
+project_dump.txt
+.vscode/
+.idea/
+.DS_Store
